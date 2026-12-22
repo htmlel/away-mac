@@ -1,7 +1,7 @@
 // Away: turns on Claude remote control for this Mac (so the Claude phone app can reach it),
 // then locks the Mac and turns the screen off when you leave.
 //   Away --check        print status and exit (no window, nothing changes)
-//   Away --on / --off   same as the Activate / Deactivate buttons, using the saved settings
+//   Away --on / --off   same as the switch at the top of the window, using the saved settings
 //   Away --snap out.png save a picture of the window and exit (for testing the UI)
 //   Away --blackout     open with the screen blacked out (for testing; shake the mouse to end it)
 import SwiftUI
@@ -140,6 +140,40 @@ enum Blackout {
     }
 }
 
+/// The blue of the icon tile, the one Sift, Sill and Tuck share. It reaches its deep end early so white text stays readable.
+let tileBlue = LinearGradient(stops: [.init(color: Color(red: 0.337, green: 0.725, blue: 1), location: 0),
+                                      .init(color: Color(red: 0.082, green: 0.376, blue: 0.863), location: 0.7)],
+                              startPoint: .top, endPoint: .bottom)
+let deepBlue = Color(red: 0.04, green: 0.16, blue: 0.40)
+
+/// The Mac as it will be left: screen lit or dark, locked or not, and the small light that says it is still on.
+struct MiniMac: View {
+    let on: Bool, lock: Bool, dark: Bool
+    var body: some View {
+        VStack(spacing: 2) {
+            RoundedRectangle(cornerRadius: 5)
+                .fill(dark ? Color(white: 0.05) : Color(red: 0.80, green: 0.90, blue: 1))
+                .overlay {
+                    Image(systemName: "lock.fill").font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(dark ? Color(white: 0.55) : deepBlue)
+                        .opacity(lock ? 1 : 0)
+                }
+                .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(.white, lineWidth: 2.5) }
+                .frame(width: 80, height: 54)
+            Capsule().fill(.white).frame(width: 104, height: 8)
+                .overlay(alignment: .trailing) {
+                    // a dark slot, so the light reads against the white base
+                    Capsule().fill(deepBlue).frame(width: 16, height: 6)
+                        .overlay { Circle().fill(on ? Color(red: 0.25, green: 0.92, blue: 0.48) : Color(white: 0.5)).frame(width: 4, height: 4) }
+                        .padding(.trailing, 8)
+                }
+        }
+        .animation(.easeOut(duration: 0.2), value: dark)
+        .animation(.easeOut(duration: 0.2), value: lock)
+        .accessibilityHidden(true)
+    }
+}
+
 struct ContentView: View {
     @AppStorage("folder") private var folder = NSHomeDirectory()
     @AppStorage("mode") private var mode = "default"
@@ -150,24 +184,53 @@ struct ContentView: View {
     @State private var busy = false
     @State private var problem = ""
 
-    private var status: (text: String, color: Color) {
-        if busy { return ("Starting…", .secondary) }
-        if running && !powered { return ("On, but the Mac is on battery and will go to sleep. Plug it in.", .orange) }
-        if running { return ("On. Your phone can reach this Mac.", .green) }
-        if !problem.isEmpty { return ("Not running: \(problem)", .red) }
-        return ("Off", .secondary)
+    private var status: (title: String, detail: String) {
+        if busy { return ("Turning on…", "This takes a few seconds") }
+        if running && !powered { return ("On, but running on battery", "The Mac will go to sleep. Plug it in.") }
+        if running { return ("Your phone can reach this Mac", "Claude remote control is on") }
+        if !problem.isEmpty { return ("Couldn't turn on", problem) }
+        return ("Off", "Turn on to reach this Mac from your phone")
+    }
+
+    private var leaveNote: String {
+        switch (lock, screenOff) {
+        case (true, true): "Locks the Mac and turns the screen off"
+        case (true, false): "Locks the Mac"
+        case (false, true): "Darkens the screen. The Mac stays unlocked so Claude can use it."
+        case (false, false): "Both switches are off, so there is nothing to do"
+        }
+    }
+
+    // the switch shows what launchd reports, which this view only polls, so it cannot bind to plain state
+    private var isOn: Binding<Bool> {
+        Binding { running || busy } set: { $0 ? activate(thenLeave: false) : toggle() }
+    }
+
+    private var banner: some View {
+        HStack(spacing: 16) {
+            MiniMac(on: running, lock: lock, dark: screenOff)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(status.title).font(.title3.weight(.semibold))
+                Text(status.detail).font(.callout)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Toggle("Remote control", isOn: isOn).labelsHidden().toggleStyle(.switch).controlSize(.small)
+                .tint(deepBlue).disabled(busy)
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 22)
+        .background {
+            // blue sky while the Mac can be reached, lights out when it cannot
+            Rectangle().fill(running || busy ? AnyShapeStyle(tileBlue) : AnyShapeStyle(Color(red: 0.11, green: 0.11, blue: 0.14)))
+                .ignoresSafeArea()
+        }
     }
 
     var body: some View {
         VStack(spacing: 0) {
+            banner
             Form {
-                Section {
-                    HStack(alignment: .firstTextBaseline) {
-                        Image(systemName: "circle.fill").font(.caption2).foregroundStyle(status.color)
-                            .accessibilityHidden(true)
-                        Text(status.text).fixedSize(horizontal: false, vertical: true)
-                    }
-                }
                 Section("Sessions from my phone") {
                     LabeledContent("Start in") {
                         Text((folder as NSString).abbreviatingWithTildeInPath)
@@ -180,15 +243,17 @@ struct ContentView: View {
                         Text("Let Claude decide (auto)").tag("auto")
                     }
                 }
-                Section("When I leave") {
+                Section {
                     Toggle("Lock the Mac", isOn: $lock)
                     Toggle("Turn the screen off", isOn: $screenOff)
-                    if screenOff && !lock {
-                        Text("With the Mac unlocked, the screen goes dark but the Mac keeps drawing it, so Claude can still see it and click around. Shake the mouse or click to bring it back. Keep Away open.")
-                            .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                    }
+                } header: {
+                    Text("When I leave")
+                } footer: {
                     if !canLock {
                         Text("Locking is not available on this version of macOS.").foregroundStyle(.red)
+                    } else if screenOff && !lock {
+                        Text("Shake the mouse or click to bring the screen back. Keep Away open.")
+                            .foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
             }
@@ -196,14 +261,14 @@ struct ContentView: View {
             .scrollIndicators(.never)
             .disabled(busy)
 
-            HStack {
-                Button(running ? "Deactivate" : "Activate", action: toggle)
-                Spacer()
-                Button("Leave now") { activate(thenLeave: true) }
+            VStack(spacing: 6) {
+                Button { activate(thenLeave: true) } label: { Text("Leave now").frame(maxWidth: .infinity) }
+                    .buttonStyle(.borderedProminent).controlSize(.large)
                     .keyboardShortcut(.defaultAction)
-                    .disabled(running && !lock && !screenOff)
+                    .disabled(busy || (!lock && !screenOff))
+                Text(leaveNote).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .disabled(busy)
             .padding([.horizontal, .bottom], 20)
         }
         .frame(width: 460)
@@ -273,6 +338,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             try? await Task.sleep(for: .seconds(2))
             guard let window = NSApp.windows.first(where: { $0.isVisible }) else { exit(1) }
             NSApp.activate()
+            try? await Task.sleep(for: .seconds(1))  // let the window redraw as the active one
             run("/usr/sbin/screencapture", "-o", "-l\(window.windowNumber)", path)
             exit(0)
         }
@@ -282,7 +348,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct AwayApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     var body: some Scene {
-        Window("Away", id: "main") { ContentView() }.windowResizability(.contentSize)
+        Window("Away", id: "main") { ContentView() }.windowResizability(.contentSize).windowStyle(.hiddenTitleBar)
     }
 }
 

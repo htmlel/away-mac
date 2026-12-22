@@ -6,11 +6,13 @@ A small app for when you're away from your Mac. It lets the Claude app on
 your phone reach Claude Code on the Mac while you're out, then locks the
 Mac and turns the screen off.
 
+<img src="docs/screenshot.png" width="460" alt="The Away window">
+
 ## Features
 
-- One button for Claude Code's Remote Control. **Activate** keeps
+- One switch for Claude Code's Remote Control. Turning it on keeps
   `claude remote-control` running in the background, restarts it if it
-  stops and brings it back after the Mac restarts. **Deactivate** removes
+  stops and brings it back after the Mac restarts. Turning it off removes
   it again.
 - Choose the folder that sessions from your phone start in, and how Claude
   asks for permission: ask on your phone, allow file edits, or let Claude
@@ -23,9 +25,10 @@ Mac and turns the screen off.
   shake the mouse to bring it back.
 - If [BetterDisplay](https://github.com/waydabber/BetterDisplay) is running,
   the dark screen also switches the monitor's backlight off.
-- A status light that says whether your phone can reach the Mac, warns you
-  when the Mac is on battery, and shows the error if Remote Control didn't
-  start.
+- A small picture of the Mac at the top shows how it will be left: screen
+  dark or lit, locked or not. Its green light means your phone can still
+  reach the Mac. The same spot warns you when the Mac is on battery and
+  shows the error if Remote Control didn't start.
 
 ## What you need
 
@@ -47,8 +50,8 @@ Mac and turns the screen off.
        xattr -dr com.apple.quarantine /Applications/Away.app
 
 3. Open Away. Choose the folder to start in and the permission setting.
-4. Click **Activate**. After a few seconds the light turns green: "On. Your
-   phone can reach this Mac."
+4. Turn on the switch at the top. After a few seconds the top turns blue:
+   "Your phone can reach this Mac"
 5. Open the Claude app on your phone and start a Claude Code session on
    your Mac.
 6. When you head out, click **Leave now**.
@@ -58,8 +61,8 @@ Mac and turns the screen off.
 - Leave the Mac awake and plugged in. A sleeping Mac can't be reached, so
   use **Leave now** instead of putting it to sleep.
 - Remote Control keeps running after you quit Away. It is a login job at
-  `~/Library/LaunchAgents/local.away.remote.plist`; **Deactivate**
-  removes it. Its output goes to `~/Library/Logs/away-remote.log`.
+  `~/Library/LaunchAgents/local.away.remote.plist`; the switch removes
+  it when you turn it off. Its output goes to `~/Library/Logs/away-remote.log`.
 - The dark screen only lasts while Away is open, and the Mac is unlocked
   underneath it: anyone who clicks or presses a key gets your desktop. Use
   it only where you trust the room.
@@ -74,7 +77,7 @@ Mac and turns the screen off.
 - Away looks for the `claude` command in `~/.local/bin` and wherever your
   login shell finds it.
 - For scripts: `Away --check` prints the status, `Away --on` and
-  `Away --off` do the same as the Activate and Deactivate buttons. Run
+  `Away --off` do the same as the switch. Run
   them as `/Applications/Away.app/Contents/MacOS/Away`.
 
 Away is an independent project. It isn't made or endorsed by Anthropic.
