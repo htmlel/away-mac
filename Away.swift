@@ -1,15 +1,15 @@
-// Closer: turns on Claude remote control for this Mac (so the Claude phone app can reach it),
+// Away: turns on Claude remote control for this Mac (so the Claude phone app can reach it),
 // then locks the Mac and turns the screen off when you leave.
-//   Closer --check        print status and exit (no window, nothing changes)
-//   Closer --on / --off   same as the Activate / Deactivate buttons, using the saved settings
-//   Closer --snap out.png save a picture of the window and exit (for testing the UI)
-//   Closer --blackout     open with the screen blacked out (for testing; shake the mouse to end it)
+//   Away --check        print status and exit (no window, nothing changes)
+//   Away --on / --off   same as the Activate / Deactivate buttons, using the saved settings
+//   Away --snap out.png save a picture of the window and exit (for testing the UI)
+//   Away --blackout     open with the screen blacked out (for testing; shake the mouse to end it)
 import SwiftUI
 
-let label = "local.closer.remote"
+let label = "local.away.remote"
 let domain = "gui/\(getuid())"
 let plistPath = NSHomeDirectory() + "/Library/LaunchAgents/\(label).plist"
-let logPath = NSHomeDirectory() + "/Library/Logs/closer-remote.log"
+let logPath = NSHomeDirectory() + "/Library/Logs/away-remote.log"
 
 @discardableResult
 func run(_ tool: String, _ args: String...) -> (code: Int32, out: String) {
@@ -25,7 +25,7 @@ func run(_ tool: String, _ args: String...) -> (code: Int32, out: String) {
 }
 
 /// The login job that keeps `claude remote-control` running. It lives in launchd, not in this app,
-/// so it stays on after Closer quits and comes back after a restart.
+/// so it stays on after Away quits and comes back after a restart.
 enum Remote {
     static var isRunning: Bool { run("/bin/launchctl", "print", "\(domain)/\(label)").out.contains("state = running") }
     static var isInstalled: Bool { FileManager.default.fileExists(atPath: plistPath) }
@@ -66,7 +66,7 @@ enum Remote {
 var onPower: Bool { run("/usr/bin/pmset", "-g", "batt").out.contains("AC Power") }
 
 /// Locks the screen. macOS has no public call for this; this is the one the Lock Screen menu item uses.
-// shortcut: private API, may vanish in a future macOS. `Closer --check` and the window both report it.
+// shortcut: private API, may vanish in a future macOS. `Away --check` and the window both report it.
 @discardableResult
 func lockScreen(checkOnly: Bool = false) -> Bool {
     guard let lib = dlopen("/System/Library/PrivateFrameworks/login.framework/Versions/Current/login", RTLD_LAZY),
@@ -79,7 +79,7 @@ let canLock = lockScreen(checkOnly: true)
 /// Makes every screen show black, and switches the monitor's light off where it can, while the Mac
 /// keeps drawing the screen underneath, so Claude can still see and click.
 /// A normal screen-off is no good for that: any input, a mouse bump or Claude's own clicks, wakes
-/// the screen, and a Mac set to keep its display on never turns it off again. Ends when Closer quits.
+/// the screen, and a Mac set to keep its display on never turns it off again. Ends when Away quits.
 enum Blackout {
     private static var watchers: [Any] = []
     private static var keepBlack: Timer?
@@ -95,7 +95,7 @@ enum Blackout {
         let kinds: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .mouseMoved, .keyDown]
         watchers = [
             NSEvent.addGlobalMonitorForEvents(matching: kinds) { _ = wakes($0) } as Any,
-            // swallow the waking click so it doesn't press a button in Closer that nobody could see
+            // swallow the waking click so it doesn't press a button in Away that nobody could see
             NSEvent.addLocalMonitorForEvents(matching: kinds) { wakes($0) && $0.type != .mouseMoved ? nil : $0 } as Any,
         ]
     }
@@ -111,7 +111,7 @@ enum Blackout {
 
     /// Switches the monitor's own light through BetterDisplay, when that app is running.
     /// Without it the screen is still black from the colour change, only faintly lit.
-    // shortcut: if Closer is force-quit while dark the light stays off; run this command with "on" to fix.
+    // shortcut: if Away is force-quit while dark the light stays off; run this command with "on" to fix.
     private static func backlight(_ state: String) {
         let id = "pro.betterdisplay.BetterDisplay"
         guard let tool = NSRunningApplication.runningApplications(withBundleIdentifier: id).first?.executableURL else { return }
@@ -184,7 +184,7 @@ struct ContentView: View {
                     Toggle("Lock the Mac", isOn: $lock)
                     Toggle("Turn the screen off", isOn: $screenOff)
                     if screenOff && !lock {
-                        Text("With the Mac unlocked, the screen goes dark but the Mac keeps drawing it, so Claude can still see it and click around. Shake the mouse or click to bring it back. Keep Closer open.")
+                        Text("With the Mac unlocked, the screen goes dark but the Mac keeps drawing it, so Claude can still see it and click around. Shake the mouse or click to bring it back. Keep Away open.")
                             .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                     if !canLock {
@@ -279,10 +279,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-struct CloserApp: App {
+struct AwayApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     var body: some Scene {
-        Window("Closer", id: "main") { ContentView() }.windowResizability(.contentSize)
+        Window("Away", id: "main") { ContentView() }.windowResizability(.contentSize)
     }
 }
 
@@ -295,7 +295,7 @@ enum Main {
             Remote.start(folder: saved.string(forKey: "folder") ?? NSHomeDirectory(), mode: saved.string(forKey: "mode") ?? "default")
             sleep(5)
         }
-        guard args.contains("--check") || args.contains("--on") || args.contains("--off") else { return CloserApp.main() }
+        guard args.contains("--check") || args.contains("--on") || args.contains("--off") else { return AwayApp.main() }
         let checks = [("remote control running", Remote.isRunning), ("on power", onPower), ("lock available", canLock)]
         for (name, ok) in checks { print(ok ? "ok:  " : "FAIL:", name) }
         if !Remote.isRunning && Remote.isInstalled { print("last log line:", Remote.lastLogLine) }

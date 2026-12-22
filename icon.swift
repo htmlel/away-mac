@@ -1,4 +1,4 @@
-// Draws the Closer icon. Run:  swift icon.swift icon.png   (install.sh does not run this; it uses Closer.icns)
+// Draws the Away icon. Run:  swift icon.swift icon.png   (install.sh does not run this; it uses Away.icns)
 import AppKit
 
 let size = 1024.0

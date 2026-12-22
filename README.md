@@ -1,10 +1,10 @@
-<img src="docs/icon.png" width="128" alt="Closer icon">
+<img src="docs/icon.png" width="128" alt="Away icon">
 
-# Closer for Mac
+# Away for Mac
 
-Closes up your Mac when you leave, and keeps it close. A small app that
-lets the Claude app on your phone reach Claude Code on your Mac while
-you're out, then locks the Mac and turns the screen off.
+A small app for when you're away from your Mac. It lets the Claude app on
+your phone reach Claude Code on the Mac while you're out, then locks the
+Mac and turns the screen off.
 
 ## Features
 
@@ -39,14 +39,14 @@ you're out, then locks the Mac and turns the screen off.
 
 ## Setup
 
-1. Get `Closer.zip` from the Releases page, unzip it and drag Closer into
+1. Get `Away.zip` from the Releases page, unzip it and drag Away into
    Applications.
 2. The app isn't notarized by Apple, so macOS may say it can't be opened or
    is damaged. To allow it, run this once in Terminal:
 
-       xattr -dr com.apple.quarantine /Applications/Closer.app
+       xattr -dr com.apple.quarantine /Applications/Away.app
 
-3. Open Closer. Choose the folder to start in and the permission setting.
+3. Open Away. Choose the folder to start in and the permission setting.
 4. Click **Activate**. After a few seconds the light turns green: "On. Your
    phone can reach this Mac."
 5. Open the Claude app on your phone and start a Claude Code session on
@@ -57,27 +57,27 @@ you're out, then locks the Mac and turns the screen off.
 
 - Leave the Mac awake and plugged in. A sleeping Mac can't be reached, so
   use **Leave now** instead of putting it to sleep.
-- Remote Control keeps running after you quit Closer. It is a login job at
-  `~/Library/LaunchAgents/local.closer.remote.plist`; **Deactivate**
-  removes it. Its output goes to `~/Library/Logs/closer-remote.log`.
-- The dark screen only lasts while Closer is open, and the Mac is unlocked
+- Remote Control keeps running after you quit Away. It is a login job at
+  `~/Library/LaunchAgents/local.away.remote.plist`; **Deactivate**
+  removes it. Its output goes to `~/Library/Logs/away-remote.log`.
+- The dark screen only lasts while Away is open, and the Mac is unlocked
   underneath it: anyone who clicks or presses a key gets your desktop. Use
   it only where you trust the room.
-- If Closer is force-quit while the screen is dark, a monitor that
+- If Away is force-quit while the screen is dark, a monitor that
   BetterDisplay switched off stays off. Turn it back on with:
 
       /Applications/BetterDisplay.app/Contents/MacOS/BetterDisplay set -hardwareBacklight=on
 
 - Locking uses the same call as the Lock Screen item in the Apple menu,
-  which Apple doesn't document. If a future macOS drops it, Closer says so
+  which Apple doesn't document. If a future macOS drops it, Away says so
   in its window.
-- Closer looks for the `claude` command in `~/.local/bin` and wherever your
+- Away looks for the `claude` command in `~/.local/bin` and wherever your
   login shell finds it.
-- For scripts: `Closer --check` prints the status, `Closer --on` and
-  `Closer --off` do the same as the Activate and Deactivate buttons. Run
-  them as `/Applications/Closer.app/Contents/MacOS/Closer`.
+- For scripts: `Away --check` prints the status, `Away --on` and
+  `Away --off` do the same as the Activate and Deactivate buttons. Run
+  them as `/Applications/Away.app/Contents/MacOS/Away`.
 
-Closer is an independent project. It isn't made or endorsed by Anthropic.
+Away is an independent project. It isn't made or endorsed by Anthropic.
 
 ## Building from source
 
@@ -86,8 +86,8 @@ Needs Apple's Command Line Tools:
     xcode-select --install
     ./install.sh
 
-`install.sh` compiles `Closer.swift` for Apple silicon and Intel and puts
-the app in `/Applications/Closer.app`. `icon.swift` draws the icon.
+`install.sh` compiles `Away.swift` for Apple silicon and Intel and puts
+the app in `/Applications/Away.app`. `icon.swift` draws the icon.
 
 ## License
 
